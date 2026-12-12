@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Chess Auto</title>
+    <!-- Chess logic & board libraries via CDN -->
+    <link rel="stylesheet" href="https://unpkg.com">
+    <script src="https://jquery.com"></script>
+    <script src="https://unpkg.com"></script>
+    <script src="https://cloudflare.com"></script>
+    <link href="https://googleapis.com" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gta-pink: #ff4081;
+            --gta-cyan: #00e5ff;
+            --gta-gold: #ffd740;
+            --gta-green: #00e676;
+            --bg-dark: #121216;
+            --panel-bg: #1e1e26;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #ffffff;
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at top right, #2a1b3d, #121216 60%);
+        }
+
+        header {
+            width: 100%;
+            padding: 20px 0;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.5);
+            border-bottom: 3px solid var(--gta-pink);
+            box-shadow: 0 4px 20px rgba(255, 64, 129, 0.3);
+        }
+
+        h1 {
+            font-family: 'Anton', sans-serif;
+            font-size: 3.5rem;
+            margin: 0;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow: 3px 3px 0px #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 15px var(--gta-cyan);
+        }
+
+        .subtitle {
+            color: var(--gta-gold);
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1100px;
+            width: 95%;
+            margin: 30px auto;
+        }
+
+        .board-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #myBoard {
+            width: 480px;
+            max-width: 90vw;
+            border: 5px solid #2c2c38;
+            border-radius: 6px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+        }
+
+        .status-bar {
+            width: 100%;
+            background: var(--panel-bg);
+            padding: 12px;
+            margin-top: 15px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            border-left: 5px solid var(--gta-cyan);
+            box-sizing: border-box;
+        }
+
+        .controls-panel {
+            background: var(--panel-bg);
+            padding: 25px;
+            border-radius: 10px;
+            width: 360px;
+            max-width: 90vw;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            border: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        h2 {
+            font-family: 'Anton', sans-serif;
+            letter-spacing: 1.5px;
+            margin: 0 0 10px 0;
+            color: var(--gta-cyan);
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+        }
+
+        .bot-card {
+            background: #282834;
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bot-card:hover {
+            border-color: var(--gta-pink);
+            transform: translateY(-2px);
+        }
+
+        .bot-card.active {
+            border-color: var(--gta-green);
+            background: #23332b;
+        }
+
+        .bot-info h3 {
+            margin: 0;
+            font-size: 1.05rem;
+        }
+
+        .bot-info p {
+            margin: 3px 0 0 0;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        .elo-badge {
+            background: #121216;
+            color: var(--gta-gold);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            border: 1px solid var(--gta-gold);
+        }
+
+        .btn {
+            background: var(--gta-pink);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-family: 'Anton', sans-serif;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #ff176b;
+            box-shadow: 0 0 12px rgba(255, 64, 129, 0.6);
+        }
+
+        .btn-secondary {
+            background: #3a3a4a;
+        }
+
+        .btn-secondary:hover {
+            background: #4e4e63;
+            box-shadow: none;
+        }
+
+        /* Admin Code Section */
+        .admin-box {
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px dashed #444;
+        }
+
+        .admin-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="password"], input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background: #121216;
+            color: #fff;
+            outline: none;
+        }
+
+        #adminPanel {
+            display: none;
+            margin-top: 15px;
+            background: rgba(255, 215, 64, 0.1);
+            border: 1px solid var(--gta-gold);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        #adminPanel h3 {
+            margin: 0 0 10px 0;
+            color: var(--gta-gold);
+            font-family: 'Anton', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        .cheat-btn {
+            width: 100%;
+            margin-bottom: 8px;
+            background: #2b2b36;
+            border: 1px solid var(--gta-gold);
+            color: var(--gta-gold);
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .cheat-btn:hover {
+            background: var(--gta-gold);
+            color: #000;
+        }
+
+        /* Wanted Stars Decoration */
+        .wanted-stars {
+            color: var(--gta-gold);
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Grand Chess Auto</h1>
+        <div class="subtitle">Respect + Elo • Choose Your Opponent</div>
+    </header>
+
+    <div class="main-container">
+        <!-- Chess Board Area -->
+        <div class="board-section">
+            <div id="myBoard"></div>
+            <div class="status-bar" id="status">Your Turn (White) — Select a bot and play!</div>
+        </div>
+
+        <!-- Controls & Bots -->
+        <div class="controls-panel">
+            <h2>Select AI Target</h2>
+            
+            <div class="bot-card active" onclick="selectBot(400, 'Street Rookie', this)">
+                <div class="bot-info">
+                    <h3>Street Rookie</h3>
+                    <p>Makes random moves. Easy target.</p>
+                </div>
+                <span class="elo-badge">400 ELO</span>
+            </div>
+
+            <div class="bot-card" onclick="selectBot(850, 'Getaway Driver', this)">
+                <div class="bot-info">
+                    <h3>Getaway Driver</h3>
+                    <p>Likes capturing pieces, misses traps.</p>
+                </div>
+                <span class="elo-badge">850 ELO</span>
+            </div>
+
+            <div class="bot-card" onclick="selectBot(1300, 'Heist Planner', this)">
+                <div class="bot-info">
+                    <h3>Heist Planner</h3>
+                    <p>Thinks ahead and protects pieces.</p>
+                </div>
+                <span class="elo-badge">1300 ELO</span>
+            </div>
+
+            <div class="bot-card" onclick="selectBot(1800, 'The Kingpin', this)">
+                <div class="bot-info">
+                    <h3>The Kingpin</h3>
+                    <p>Ruthless tactics. Hard to beat.</p>
+                </div>
+                <span class="elo-badge">1800 ELO</span>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 5px;">
+                <button class="btn" style="flex: 1;" onclick="resetGame()">New Heist</button>
+                <button class="btn btn-secondary" onclick="undoMove()">Undo</button>
+            </div>
+
+            <!-- Secret Admin Access -->
+            <div class="admin-box">
+                <div class="admin-input-group">
+                    <input type="password" id="adminCodeInput" placeholder="Enter Cheat / Admin Code...">
+                    <button class="btn btn-secondary" onclick="checkAdminCode()">Unlock</button>
+                </div>
+
+                <div id="adminPanel">
+                    <h3>★ GOAT ADMIN MODE ACTIVE ★</h3>
+                    <button class="cheat-btn" onclick="cheatSpawnQueens()">👑 Spawn Queen Army</button>
+                    <button class="cheat-btn" onclick="cheatDestroyBotPieces()">💥 Wipe Bot's Pieces</button>
